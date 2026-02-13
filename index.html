@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="id" class="h-full">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Human Capital v2.0</title>
+
+  <!-- Tailwind (CDN) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- SDK (defer supaya tidak blocking render) -->
+  <script src="/_sdk/element_sdk.js" defer></script>
+  <script src="/_sdk/data_sdk.js" defer></script>
+
+  <!-- Font -->
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="./assets/css/app.css" />
+</head>
+
+<body class="h-full bg-slate-50 text-slate-800">
+  <div id="app" class="app-wrapper h-full w-full">
+
+    <!-- Login Page -->
+    <div id="loginPage" class="login-background h-full w-full flex items-center justify-center p-4">
+      <div class="login-container w-full max-w-md">
+        <!-- Logo -->
+        <div class="text-center mb-8">
+          <div class="w-16 h-16 rounded-2xl bg-white/20 backdrop-blur-lg flex items-center justify-center mx-auto mb-4 border border-white/30">
+            <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.856-1.487M15 10a3 3 0 11-6 0 3 3 0 016 0zM15 20H9m6 0h6v-2a9 9 0 00-9-9H9a9 9 0 00-9 9v2h6z"></path>
+            </svg>
+          </div>
+          <h1 class="text-3xl font-bold text-white mb-2">Human Capital v2.0</h1>
+          <p class="text-white/70 text-sm">Manajemen Data Karyawan</p>
+        </div>
+
+        <!-- Login Card -->
+        <div class="bg-white rounded-2xl shadow-2xl p-8 border border-slate-100">
+          <h2 class="text-2xl font-bold text-slate-800 mb-2">Selamat Datang</h2>
+          <p class="text-slate-500 text-sm mb-6">Masuk ke akun Anda untuk melanjutkan</p>
+
+          <!-- Error Message -->
+          <div id="errorMessage" class="hidden mb-4 p-3 bg-red-50 border border-red-200 rounded-lg" role="alert">
+            <p class="text-red-700 text-sm" id="errorText"></p>
+          </div>
+
+          <!-- Login Form -->
+          <form id="loginForm">
+            <!-- Username Input -->
+            <div class="login-form-group">
+              <label for="username" class="block text-sm font-medium text-slate-700 mb-2">Username</label>
+              <input type="text" id="username" required class="login-input w-full px-4 py-3 rounded-lg border border-slate-200 focus:outline-none transition-all" placeholder="admin" autocomplete="username" />
+            </div>
+
+            <!-- Password Input -->
+            <div class="login-form-group">
+              <label for="password" class="block text-sm font-medium text-slate-700 mb-2">Password</label>
+              <div class="relative">
+                <input type="password" id="password" required class="login-input w-full px-4 py-3 rounded-lg border border-slate-200 focus:outline-none transition-all" placeholder="••••••••" autocomplete="current-password" />
+                <button type="button" id="togglePasswordBtn" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600" aria-label="Tampilkan/Sembunyikan password">
+                  <svg id="eyeIcon" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- Remember Me -->
+            <div class="flex items-center mb-6">
+              <input type="checkbox" id="rememberMe" class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+              <label for="rememberMe" class="ml-2 text-sm text-slate-600">Ingat saya</label>
+            </div>
+
+            <!-- Login Button -->
+            <button type="submit" id="loginButton" class="login-button w-full py-3 px-4 bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-semibold rounded-lg hover:shadow-lg hover:shadow-indigo-200 transition-all">
+              Masuk
+            </button>
+          </form>
+
+          <!-- Demo Credentials -->
+          <div class="mt-6 pt-6 border-t border-slate-200">
+            <p class="text-xs text-slate-500 text-center mb-3">Demo Credentials:</p>
+            <div class="space-y-2 text-xs">
+              <p class="text-slate-600"><span class="font-semibold">Username:</span> admin</p>
+              <p class="text-slate-600"><span class="font-semibold">Password:</span> admin123</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Dashboard (Hidden Initially) -->
+    <div id="dashboardPage" class="hidden h-full w-full flex overflow-auto">
+      <!-- Sidebar -->
+      <aside id="sidebar" class="w-72 bg-white h-full flex flex-col border-r border-slate-100 transition-all duration-300">
+        <!-- Logo -->
+        <div class="p-6 border-b border-slate-100">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center">
+              <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.856-1.487M15 10a3 3 0 11-6 0 3 3 0 016 0zM15 20H9m6 0h6v-2a9 9 0 00-9-9H9a9 9 0 00-9 9v2h6z"></path>
+              </svg>
+            </div>
+            <span class="logo-text text-lg font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent" id="logoText">Human Capital v2.0</span>
+          </div>
+        </div>
+
+        <!-- Navigation -->
+        <nav class="flex-1 p-4 space-y-2" aria-label="Navigasi Utama">
+          <button type="button" data-section="review-cv" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-slate-600 hover:bg-slate-50 active">
+            <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+            </svg>
+            <span class="nav-text font-medium">Review CV</span>
+          </button>
+
+          <button type="button" data-section="dashboard-data" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-slate-600 hover:bg-slate-50">
+            <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+            </svg>
+            <span class="nav-text font-medium">Dashboard Data</span>
+          </button>
+
+          <button type="button" data-section="history-pekerjaan" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-slate-600 hover:bg-slate-50">
+            <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+            </svg>
+            <span class="nav-text font-medium">History Pekerjaan</span>
+          </button>
+
+          <button type="button" data-section="account-data" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-slate-600 hover:bg-slate-50">
+            <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+            </svg>
+            <span class="nav-text font-medium">Account Data</span>
+          </button>
+        </nav>
+
+        <!-- User Profile -->
+        <div class="p-4 border-t border-slate-100">
+          <div class="flex items-center gap-3 px-3 py-2">
+            <div class="w-10 h-10 rounded-full bg-gradient-to-br from-emerald-400 to-cyan-500 flex items-center justify-center text-white font-semibold" id="userAvatar">A</div>
+            <div class="user-info flex-1">
+              <p class="font-semibold text-slate-800 text-sm" id="userName">Ahmad Rizki</p>
+              <p class="text-xs text-slate-500">Premium Member</p>
+            </div>
+            <button type="button" id="logoutBtn" class="p-2 rounded-lg hover:bg-red-50 text-slate-500 hover:text-red-600 transition-colors" title="Logout">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Main Content -->
+      <main class="flex-1 h-full overflow-auto">
+        <!-- Header -->
+        <header class="bg-white border-b border-slate-100 px-8 py-4 sticky top-0 z-10">
+          <div class="flex items-center justify-between">
+            <div id="headerContent">
+              <h1 class="text-2xl font-bold text-slate-800" id="welcomeTitle">Review CV</h1>
+              <p class="text-slate-500 text-sm mt-1" id="headerSubtitle">Lihat profil pelamar dan review CV mereka</p>
+            </div>
+            <div class="flex items-center gap-4">
+              <button type="button" class="p-2 rounded-xl hover:bg-slate-100 transition-colors relative" aria-label="Notifikasi">
+                <svg class="w-6 h-6 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path>
+                </svg>
+                <span class="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full"></span>
+              </button>
+
+              <button type="button" id="toggleSidebarBtn" class="p-2 rounded-xl hover:bg-slate-100 transition-colors" aria-label="Toggle sidebar">
+                <svg class="w-6 h-6 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </header>
+
+        <!-- Content Sections -->
+        <div class="p-8">
+
+          <!-- Review CV Section -->
+          <section id="review-cv" class="content-section active">
+            <!-- Search Bar -->
+            <div class="mb-8">
+              <div class="relative max-w-md">
+                <input type="text" id="searchInput" placeholder="Cari nama atau jabatan..." class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition-all" />
+                <svg class="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                </svg>
+              </div>
+            </div>
+
+            <!-- Profile Cards Grid -->
+            <div id="profilesGrid" class="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <!-- Profile cards will be generated here -->
+            </div>
+          </section>
+
+          <!-- Dashboard Data Section -->
+          <section id="dashboard-data" class="content-section">
+            <div class="mb-8">
+              <h2 class="text-xl font-bold text-slate-800 mb-2">Dashboard Data</h2>
+              <p class="text-slate-500">Ringkasan dan analisis data dari Excel yang diupload</p>
+            </div>
+
+            <!-- Stats -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+              <div class="stat-card card bg-white rounded-2xl p-6 border border-slate-100">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-slate-600 text-sm font-medium">Total Data</span>
+                  <svg class="w-5 h-5 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                  </svg>
+                </div>
+                <h3 class="text-3xl font-bold text-slate-800" id="totalDataCount">0</h3>
+              </div>
+
+              <div class="stat-card card bg-white rounded-2xl p-6 border border-slate-100">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-slate-600 text-sm font-medium">Data Ditampilkan</span>
+                  <svg class="w-5 h-5 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                  </svg>
+                </div>
+                <h3 class="text-3xl font-bold text-slate-800" id="displayedDataCount">0</h3>
+              </div>
+
+              <div class="stat-card card bg-white rounded-2xl p-6 border border-slate-100">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-slate-600 text-sm font-medium">Filter Aktif</span>
+                  <svg class="w-5 h-5 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"></path>
+                  </svg>
+                </div>
+                <h3 class="text-3xl font-bold text-slate-800" id="activeFilterCount">0</h3>
+              </div>
+            </div>
+
+            <!-- Search and Filters -->
+            <div class="card bg-white rounded-2xl p-6 border border-slate-100 mb-6">
+              <div class="space-y-4">
+                <!-- Search -->
+                <div>
+                  <label class="block text-sm font-medium text-slate-700 mb-2" for="dashboardSearchInput">Cari Data</label>
+                  <input type="text" id="dashboardSearchInput" placeholder="Cari nama, HSH, atau departemen..." class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition-all" />
+                </div>
+
+                <!-- Filters Grid -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-2" for="filterHSH">HSH</label>
+                    <select id="filterHSH" class="w-full px-4 py-2 rounded-lg border border-slate-200 focus:border-indigo-500 outline-none text-sm">
+                      <option value="">Semua HSH</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-2" for="filterFungsi">Fungsi</label>
+                    <select id="filterFungsi" class="w-full px-4 py-2 rounded-lg border border-slate-200 focus:border-indigo-500 outline-none text-sm">
+                      <option value="">Semua Fungsi</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-2" for="filterDepartemen">Departemen</label>
+                    <select id="filterDepartemen" class="w-full px-4 py-2 rounded-lg border border-slate-200 focus:border-indigo-500 outline-none text-sm">
+                      <option value="">Semua Departemen</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-2" for="filterPosition">Position</label>
+                    <select id="filterPosition" class="w-full px-4 py-2 rounded-lg border border-slate-200 focus:border-indigo-500 outline-none text-sm">
+                      <option value="">Semua Position</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-2" for="filterPRLOrganisasi">PRL Organisasi</label>
+                    <select id="filterPRLOrganisasi" class="w-full px-4 py-2 rounded-lg border border-slate-200 focus:border-indigo-500 outline-none text-sm">
+                      <option value="">Semua PRL Organisasi</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-2" for="filterCompanyHome">Company Home</label>
+                    <select id="filterCompanyHome" class="w-full px-4 py-2 rounded-lg border border-slate-200 focus:border-indigo-500 outline-none text-sm">
+                      <option value="">Semua Company Home</option>
+                    </select>
+                  </div>
+                </div>
+
+                <!-- Clear Filters Button -->
+                <div class="flex gap-2">
+                  <button type="button" id="clearAllFiltersBtn" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 font-medium text-sm transition-colors">
+                    Hapus Semua Filter
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Active Filters Tags -->
+            <div id="activeFiltersTags" class="mb-4 flex flex-wrap gap-2">
+              <!-- Filter tags will be displayed here -->
+            </div>
+
+            <!-- Data Table -->
+            <div class="card bg-white rounded-2xl border border-slate-100 overflow-hidden">
+              <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                  <thead class="bg-slate-50 border-b border-slate-200">
+                    <tr>
+                      <th class="px-4 py-3 text-left font-semibold text-slate-700 whitespace-nowrap">HSH</th>
+                      <th class="px-4 py-3 text-left font-semibold text-slate-700 whitespace-nowrap">Nama</th>
+                      <th class="px-4 py-3 text-left font-semibold text-slate-700 whitespace-nowrap">Fungsi</th>
+                      <th class="px-4 py-3 text-left font-semibold text-slate-700 whitespace-nowrap">Departemen</th>
+                      <th class="px-4 py-3 text-left font-semibold text-slate-700 whitespace-nowrap">Position</th>
+                      <th class="px-4 py-3 text-left font-semibold text-slate-700 whitespace-nowrap">PRL Org</th>
+                      <th class="px-4 py-3 text-left font-semibold text-slate-700 whitespace-nowrap">Company Home</th>
+                      <th class="px-4 py-3 text-left font-semibold text-slate-700 whitespace-nowrap">Institusi</th>
+                      <th class="px-4 py-3 text-left font-semibold text-slate-700 whitespace-nowrap">Jurusan</th>
+                      <th class="px-4 py-3 text-left font-semibold text-slate-700 whitespace-nowrap">Usia</th>
+                      <th class="px-4 py-3 text-left font-semibold text-slate-700 whitespace-nowrap">Masa Kerja</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dataTableBody" class="divide-y divide-slate-100">
+                    <tr>
+                      <td colspan="11" class="px-4 py-8 text-center text-slate-500">
+                        Belum ada data. Silakan upload file Excel di tab Account Data.
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- History Pekerjaan Section -->
+          <section id="history-pekerjaan" class="content-section">
+            <div class="mb-8">
+              <h2 class="text-xl font-bold text-slate-800 mb-2">History Pekerjaan</h2>
+              <p class="text-slate-500">Riwayat pekerjaan karyawan</p>
+            </div>
+
+            <!-- Stats -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
+              <div class="stat-card card bg-white rounded-2xl p-6 border border-slate-100">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-slate-600 text-sm font-medium">Total Data</span>
+                  <svg class="w-5 h-5 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                  </svg>
+                </div>
+                <h3 class="text-3xl font-bold text-slate-800" id="totalHistoryCount">0</h3>
+              </div>
+
+              <div class="stat-card card bg-white rounded-2xl p-6 border border-slate-100">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-slate-600 text-sm font-medium">Data Ditampilkan</span>
+                  <svg class="w-5 h-5 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                  </svg>
+                </div>
+                <h3 class="text-3xl font-bold text-slate-800" id="displayedHistoryCount">0</h3>
+              </div>
+            </div>
+
+            <!-- Search Bar -->
+            <div class="mb-6">
+              <input type="text" id="historySearchInput" placeholder="Cari nama, perusahaan, atau posisi..." class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition-all max-w-md" />
+            </div>
+
+            <!-- Data Table -->
+            <div class="card bg-white rounded-2xl border border-slate-100 overflow-hidden">
+              <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                  <thead class="bg-slate-50 border-b border-slate-200">
+                    <tr>
+                      <th class="px-4 py-3 text-left font-semibold text-slate-700 whitespace-nowrap">Nama</th>
+                      <th class="px-4 py-3 text-left font-semibold text-slate-700 whitespace-nowrap">Perusahaan</th>
+                      <th class="px-4 py-3 text-left font-semibold text-slate-700 whitespace-nowrap">Posisi</th>
+                      <th class="px-4 py-3 text-left font-semibold text-slate-700 whitespace-nowrap">Tanggal Mulai</th>
+                      <th class="px-4 py-3 text-left font-semibold text-slate-700 whitespace-nowrap">Tanggal Akhir</th>
+                      <th class="px-4 py-3 text-left font-semibold text-slate-700 whitespace-nowrap">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="historyTableBody" class="divide-y divide-slate-100">
+                    <tr>
+                      <td colspan="6" class="px-4 py-8 text-center text-slate-500">
+                        Belum ada data. Silakan upload file Excel di tab Account Data.
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- Account Data Section -->
+          <section id="account-data" class="content-section">
+            <div class="mb-8">
+              <h2 class="text-xl font-bold text-slate-800 mb-2">Account Data</h2>
+              <p class="text-slate-500">Kelola informasi profil dan pengaturan akun Anda</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              <!-- Profile Card -->
+              <div class="card bg-white rounded-2xl p-6 border border-slate-100 text-center">
+                <div class="w-24 h-24 mx-auto rounded-full bg-gradient-to-br from-emerald-400 to-cyan-500 flex items-center justify-center text-white text-3xl font-bold mb-4" id="profileAvatar">A</div>
+                <h3 class="text-xl font-bold text-slate-800" id="profileName">Ahmad Rizki</h3>
+                <p class="text-slate-500 text-sm">Software Developer</p>
+                <div class="mt-4 flex justify-center gap-2">
+                  <span class="px-3 py-1 rounded-full text-xs font-medium bg-indigo-100 text-indigo-700">Premium</span>
+                  <span class="px-3 py-1 rounded-full text-xs font-medium bg-emerald-100 text-emerald-700">Verified</span>
+                </div>
+                <button type="button" class="mt-6 w-full py-2 px-4 bg-slate-100 hover:bg-slate-200 rounded-xl text-slate-700 font-medium transition-colors">
+                  Edit Foto
+                </button>
+              </div>
+
+              <!-- Account Info -->
+              <div class="lg:col-span-2 card bg-white rounded-2xl p-6 border border-slate-100">
+                <h3 class="font-semibold text-slate-800 mb-6">Informasi Akun</h3>
+                <form class="space-y-4" id="accountForm">
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label for="fullName" class="block text-sm font-medium text-slate-700 mb-2">Nama Lengkap</label>
+                      <input type="text" id="fullName" value="Ahmad Rizki Pratama" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition-all" />
+                    </div>
+                    <div>
+                      <label for="email" class="block text-sm font-medium text-slate-700 mb-2">Email</label>
+                      <input type="email" id="email" value="ahmad.rizki@email.com" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition-all" />
+                    </div>
+                    <div>
+                      <label for="phone" class="block text-sm font-medium text-slate-700 mb-2">Nomor Telepon</label>
+                      <input type="tel" id="phone" value="+62 812 3456 7890" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition-all" />
+                    </div>
+                    <div>
+                      <label for="location" class="block text-sm font-medium text-slate-700 mb-2">Lokasi</label>
+                      <input type="text" id="location" value="Jakarta, Indonesia" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition-all" />
+                    </div>
+                  </div>
+                  <div>
+                    <label for="bio" class="block text-sm font-medium text-slate-700 mb-2">Bio</label>
+                    <textarea id="bio" rows="3" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition-all resize-none">Passionate software developer with 5+ years of experience in web development.</textarea>
+                  </div>
+                  <div class="flex justify-end gap-3 pt-4">
+                    <button type="button" id="accountCancelBtn" class="px-6 py-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 font-medium transition-colors">
+                      Batal
+                    </button>
+                    <button type="submit" class="px-6 py-2 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 text-white font-medium hover:shadow-lg hover:shadow-indigo-200 transition-all">
+                      Simpan
+                    </button>
+                  </div>
+                </form>
+              </div>
+
+              <!-- Excel File Upload - Dashboard Data -->
+              <div class="lg:col-span-3 card bg-white rounded-2xl p-6 border border-slate-100">
+                <h3 class="font-semibold text-slate-800 mb-6">Upload Dashboard Data (Excel)</h3>
+
+                <!-- Uploaded Files List -->
+                <div id="uploadedFilesList" class="space-y-4 mb-6">
+                  <!-- Uploaded files will be displayed here -->
+                </div>
+
+                <div id="emptyStateData" class="text-center py-8">
+                  <svg class="w-12 h-12 text-slate-300 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                  </svg>
+                  <p class="text-slate-500 text-sm">Belum ada file yang diupload</p>
+                </div>
+
+                <!-- Upload Area -->
+                <div>
+                  <div class="relative cursor-pointer">
+                    <input type="file" id="excelFile" accept=".xlsx,.xls,.csv" class="hidden" />
+                    <label for="excelFile" class="block">
+                      <div class="border-2 border-dashed border-slate-300 rounded-xl p-6 text-center hover:border-indigo-500 hover:bg-indigo-50 transition-colors cursor-pointer">
+                        <svg class="w-8 h-8 text-slate-400 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                        </svg>
+                        <p class="text-slate-600 font-medium">Klik untuk upload file Excel Dashboard Data</p>
+                        <p class="text-slate-400 text-xs mt-1">Format: .xlsx, .xls, .csv</p>
+                      </div>
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Excel File Upload - History Pekerjaan -->
+              <div class="lg:col-span-3 card bg-white rounded-2xl p-6 border border-slate-100">
+                <h3 class="font-semibold text-slate-800 mb-6">Upload History Pekerjaan (Excel)</h3>
+
+                <!-- Uploaded Files List -->
+                <div id="uploadedHistoryFilesList" class="space-y-4 mb-6">
+                  <!-- Uploaded files will be displayed here -->
+                </div>
+
+                <div id="emptyStateHistory" class="text-center py-8">
+                  <svg class="w-12 h-12 text-slate-300 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                  </svg>
+                  <p class="text-slate-500 text-sm">Belum ada file yang diupload</p>
+                </div>
+
+                <!-- Upload Area -->
+                <div>
+                  <div class="relative cursor-pointer">
+                    <input type="file" id="excelHistoryFile" accept=".xlsx,.xls,.csv" class="hidden" />
+                    <label for="excelHistoryFile" class="block">
+                      <div class="border-2 border-dashed border-slate-300 rounded-xl p-6 text-center hover:border-indigo-500 hover:bg-indigo-50 transition-colors cursor-pointer">
+                        <svg class="w-8 h-8 text-slate-400 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                        </svg>
+                        <p class="text-slate-600 font-medium">Klik untuk upload file Excel History Pekerjaan</p>
+                        <p class="text-slate-400 text-xs mt-1">Format: .xlsx, .xls, .csv</p>
+                      </div>
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Review CV Card -->
+              <div class="lg:col-span-3 card bg-white rounded-2xl p-6 border border-slate-100">
+                <div class="flex items-center justify-between mb-6">
+                  <h3 class="font-semibold text-slate-800">Review CV</h3>
+                  <button type="button" id="openCVFormBtn" class="px-4 py-2 bg-indigo-500 hover:bg-indigo-600 text-white rounded-lg text-sm font-medium transition-colors flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                    </svg>
+                    Tambah Profil
+                  </button>
+                </div>
+
+                <!-- CV Table -->
+                <div class="overflow-x-auto">
+                  <table class="w-full text-sm">
+                    <thead class="bg-slate-50 border-b border-slate-200">
+                      <tr>
+                        <th class="px-4 py-3 text-left font-semibold text-slate-700 whitespace-nowrap w-12">No</th>
+                        <th class="px-4 py-3 text-left font-semibold text-slate-700 whitespace-nowrap">Nama</th>
+                        <th class="px-4 py-3 text-left font-semibold text-slate-700 whitespace-nowrap">Jabatan</th>
+                        <th class="px-4 py-3 text-center font-semibold text-slate-700 whitespace-nowrap">PDF</th>
+                        <th class="px-4 py-3 text-center font-semibold text-slate-700 whitespace-nowrap">Foto</th>
+                        <th class="px-4 py-3 text-center font-semibold text-slate-700 whitespace-nowrap">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody id="cvTableBody" class="divide-y divide-slate-100">
+                      <!-- CV rows will be added here -->
+                    </tbody>
+                  </table>
+                  <div id="emptyCVState" class="text-center py-8 text-slate-500">
+                    <p class="text-sm">Belum ada profil. Klik "Tambah Profil" untuk menambahkan.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <!-- CV Form Modal -->
+    <div id="cvFormModal" class="hidden fixed inset-0 z-50" aria-hidden="true">
+      <div class="modal-backdrop fixed inset-0 bg-black/40" data-close-modal="true"></div>
+      <div class="modal-slide fixed right-0 top-0 h-full w-full md:w-96 bg-white shadow-2xl flex flex-col" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <!-- Modal Header -->
+        <div class="flex items-center justify-between p-6 border-b border-slate-200">
+          <h2 class="text-xl font-bold text-slate-800" id="modalTitle">Tambah Profil CV</h2>
+          <button type="button" class="p-2 rounded-lg hover:bg-slate-100 transition-colors" data-close-modal="true" aria-label="Tutup modal">
+            <svg class="w-6 h-6 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Modal Body -->
+        <div class="flex-1 overflow-y-auto p-6 space-y-4">
+          <!-- Nama -->
+          <div>
+            <label for="cvFormNama" class="block text-sm font-medium text-slate-700 mb-2">Nama Lengkap</label>
+            <input type="text" id="cvFormNama" placeholder="Masukkan nama lengkap" class="w-full px-4 py-2 rounded-lg border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition-all" />
+          </div>
+
+          <!-- Jabatan -->
+          <div>
+            <label for="cvFormJabatan" class="block text-sm font-medium text-slate-700 mb-2">Jabatan</label>
+            <input type="text" id="cvFormJabatan" placeholder="Masukkan jabatan" class="w-full px-4 py-2 rounded-lg border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition-all" />
+          </div>
+
+          <!-- Upload PDF -->
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-2">Upload CV (PDF)</label>
+            <div class="relative cursor-pointer">
+              <input type="file" id="cvFormPDF" accept=".pdf" class="hidden" />
+              <label for="cvFormPDF" class="block">
+                <div class="border-2 border-dashed border-slate-300 rounded-lg p-4 text-center hover:border-indigo-500 hover:bg-indigo-50 transition-colors cursor-pointer">
+                  <svg class="w-6 h-6 text-slate-400 mx-auto mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                  </svg>
+                  <p id="cvFormPDFStatus" class="text-sm text-slate-600">Klik untuk upload PDF</p>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <!-- Upload Foto -->
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-2">Upload Foto</label>
+            <div class="relative cursor-pointer">
+              <input type="file" id="cvFormFoto" accept="image/*" class="hidden" />
+              <label for="cvFormFoto" class="block">
+                <div class="border-2 border-dashed border-slate-300 rounded-lg p-4 text-center hover:border-indigo-500 hover:bg-indigo-50 transition-colors cursor-pointer">
+                  <svg class="w-6 h-6 text-slate-400 mx-auto mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                  </svg>
+                  <p id="cvFormFotoStatus" class="text-sm text-slate-600">Klik untuk upload foto</p>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <!-- File Preview -->
+          <div id="cvFormPreview" class="hidden bg-slate-50 rounded-lg p-4 space-y-2">
+            <div id="cvFormPDFPreview" class="hidden">
+              <p class="text-xs font-medium text-slate-600">✓ PDF Terupload</p>
+            </div>
+            <div id="cvFormFotoPreview" class="hidden">
+              <p class="text-xs font-medium text-slate-600">✓ Foto Terupload</p>
+            </div>
+          </div>
+
+          <div id="cvFormError" class="hidden p-3 bg-red-50 border border-red-200 rounded-lg">
+            <p class="text-red-700 text-sm"></p>
+          </div>
+        </div>
+
+        <!-- Modal Footer -->
+        <div class="p-6 border-t border-slate-200 flex gap-3">
+          <button type="button" class="flex-1 px-4 py-2 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 font-medium transition-colors" data-close-modal="true">
+            Batal
+          </button>
+          <button type="button" id="saveCVProfileBtn" class="flex-1 px-4 py-2 rounded-lg bg-indigo-500 hover:bg-indigo-600 text-white font-medium transition-colors">
+            Simpan
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Vendor -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.min.js" defer></script>
+
+  <!-- App -->
+  <script src="./assets/js/app.js" defer></script>
+</body>
+</html>
