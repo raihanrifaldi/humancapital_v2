@@ -30,12 +30,36 @@
   };
 
   const filterColumns = [
-    { key: 'hsh', label: 'HSH', id: 'filterHSH' },
-    { key: 'fungsi', label: 'Fungsi', id: 'filterFungsi' },
-    { key: 'departemen', label: 'Departemen', id: 'filterDepartemen' },
-    { key: 'position', label: 'Position', id: 'filterPosition' },
-    { key: 'prl_organisasi', label: 'PRL Organisasi', id: 'filterPRLOrganisasi' },
-    { key: 'company_home', label: 'Company Home', id: 'filterCompanyHome' }
+    { key: 'hsh', label: 'HSH', id: 'filter_hsh' },
+    { key: 'fungsi', label: 'Fungsi', id: 'filter_fungsi' },
+    { key: 'departemen', label: 'Departemen', id: 'filter_departemen' },
+    { key: 'position', label: 'Position', id: 'filter_position' },
+    { key: 'prl_organisasi', label: 'PRL Organisasi', id: 'filter_prl_organisasi' },
+    { key: 'tmt_prl_org', label: 'TMT PRL Org', id: 'filter_tmt_prl_org' },
+    { key: 'lama_di_prl_org', label: 'Lama Di PRL Org', id: 'filter_lama_di_prl_org' },
+    { key: 'prl_plan_comp', label: 'PRL Plan Comp', id: 'filter_prl_plan_comp' },
+    { key: 'tmt_prl_plan_comp', label: 'TMT PRL Plan Comp', id: 'filter_tmt_prl_plan_comp' },
+    { key: 'lama_di_prl_plan_comp', label: 'Lama Di PRL Plan Comp', id: 'filter_lama_di_prl_plan_comp' },
+    { key: 'prl_bs_home', label: 'PRL BS Home', id: 'filter_prl_bs_home' },
+    { key: 'tmt_prl_bs_home', label: 'TMT PRL BS Home', id: 'filter_tmt_prl_bs_home' },
+    { key: 'lama_di_prl_bs_home', label: 'Lama Di PRL BS Home', id: 'filter_lama_di_prl_bs_home' },
+    { key: 'company_home', label: 'Company Home', id: 'filter_company_home' },
+    { key: 'tgl_lahir', label: 'Tgl. Lahir', id: 'filter_tgl_lahir' },
+    { key: 'tgl_aktif', label: 'Tgl Aktif', id: 'filter_tgl_aktif' },
+    { key: 'institusi', label: 'Institusi', id: 'filter_institusi' },
+    { key: 'jurusan', label: 'Jurusan', id: 'filter_jurusan' },
+    { key: 'smk_n3', label: 'SMK N-3', id: 'filter_smk_n3' },
+    { key: 'smk_n2', label: 'SMK N-2', id: 'filter_smk_n2' },
+    { key: 'smk_n1', label: 'SMK N-1', id: 'filter_smk_n1' },
+    { key: 'usia', label: 'Usia', id: 'filter_usia' },
+    { key: 'masa_kerja', label: 'Masa Kerja', id: 'filter_masa_kerja' },
+    { key: 'tgl_mppk', label: 'Tgl MPPK', id: 'filter_tgl_mppk' },
+    { key: 'tahun_mppk', label: 'Tahun MPPK', id: 'filter_tahun_mppk' },
+    { key: 'tgl_phk', label: 'Tgl PHK', id: 'filter_tgl_phk' },
+    { key: 'ratarata_smk_2_thn_terakhir', label: 'Rata-Rata SMK 2 Thn Terakhir', id: 'filter_ratarata_smk_2_thn_terakhir' },
+    { key: 'ratarata_smk_3_thn_terakhir', label: 'Rata-Rata SMK 3 Thn Terakhir', id: 'filter_ratarata_smk_3_thn_terakhir' },
+    { key: 'tmt_position_terakhir', label: 'TMT Position Terakhir', id: 'filter_tmt_position_terakhir' },
+    { key: 'lama_di_jabatan', label: 'Lama Di Jabatan', id: 'filter_lama_di_jabatan' }
   ];
 
   // Sample profiles data (kept from original)
@@ -334,12 +358,18 @@
       .map((p) => {
         const canOpenCv = Boolean(p.cvUrl);
         const canOpenFoto = Boolean(p.fotoUrl);
+
+        // Show actual photo if available, else gradient initial
+        const avatarHtml = p.fotoUrl
+          ? `<img src="${escapeHtml(p.fotoUrl)}" alt="${escapeHtml(p.nama)}" class="w-14 h-14 rounded-2xl object-cover" />`
+          : `<div class="w-14 h-14 rounded-2xl bg-gradient-to-br ${escapeHtml(p.color)} flex items-center justify-center text-white text-xl font-bold">
+               ${escapeHtml((p.avatar || (p.nama || 'A').charAt(0)).toUpperCase())}
+             </div>`;
+
         return `
           <article class="profile-card card bg-white rounded-2xl p-6 border border-slate-100">
             <div class="flex items-center gap-4 mb-4">
-              <div class="w-14 h-14 rounded-2xl bg-gradient-to-br ${escapeHtml(p.color)} flex items-center justify-center text-white text-xl font-bold">
-                ${escapeHtml((p.avatar || (p.nama || 'A').charAt(0)).toUpperCase())}
-              </div>
+              ${avatarHtml}
               <div class="min-w-0">
                 <h3 class="font-bold text-slate-800 truncate">${escapeHtml(p.nama)}</h3>
                 <p class="text-sm text-slate-500 truncate">${escapeHtml(p.jabatan)}</p>
@@ -395,65 +425,71 @@
     return keys.some((k) => String(row?.[k] ?? '').trim() !== '');
   }
 
+  /** Collect all unique keys from dashboard data, preserving insertion order */
+  function getDashboardColumns() {
+    const seen = new Set();
+    const cols = [];
+    for (const row of state.dashboard.allData) {
+      for (const key of Object.keys(row)) {
+        if (!seen.has(key)) {
+          seen.add(key);
+          cols.push(key);
+        }
+      }
+    }
+    return cols;
+  }
+
   function updateDashboardStats() {
     byId('totalDataCount').textContent = String(state.dashboard.allData.length);
     byId('displayedDataCount').textContent = String(state.dashboard.filteredData.length);
 
     const activeFilterCount =
-      filterColumns.reduce((count, col) => count + (byId(col.id)?.value ? 1 : 0), 0) +
+      getActiveFilterEntries().length +
       (byId('dashboardSearchInput').value.trim() ? 1 : 0);
 
     byId('activeFilterCount').textContent = String(activeFilterCount);
   }
 
   function getDashboardSearchableText(row) {
-    const fields = [
-      row.hsh,
-      row.nama,
-      row.name,
-      row.nama_lengkap,
-      row.fungsi,
-      row.departemen,
-      row.position,
-      row.prl_organisasi,
-      row.company_home,
-      row.institusi,
-      row.jurusan,
-      row.usia,
-      row.masa_kerja
-    ];
-    return fields.map((v) => String(v ?? '')).join(' ').toLowerCase();
+    return Object.values(row).map((v) => String(v ?? '')).join(' ').toLowerCase();
+  }
+
+  /** Get active filter selections: [{key, values: [...]}] */
+  function getActiveFilterEntries() {
+    const entries = [];
+    for (const col of filterColumns) {
+      const checked = document.querySelectorAll(`#accordion_${col.key} input[type="checkbox"]:checked`);
+      if (checked.length > 0) {
+        entries.push({ key: col.key, label: col.label, values: Array.from(checked).map(cb => cb.value) });
+      }
+    }
+    return entries;
   }
 
   function applyFiltersAndSearch() {
     const searchQ = byId('dashboardSearchInput').value.trim().toLowerCase();
-
-    const activeFilters = filterColumns.reduce((acc, col) => {
-      const el = byId(col.id);
-      const val = (el?.value ?? '').trim();
-      if (val) acc[col.key] = val;
-      return acc;
-    }, {});
+    const activeEntries = getActiveFilterEntries();
 
     state.dashboard.filteredData = state.dashboard.allData.filter((row) => {
-      // filters
-      for (const [key, val] of Object.entries(activeFilters)) {
-        if (String(row?.[key] ?? '').trim() !== val) return false;
+      // checkbox filters (multi-select)
+      for (const entry of activeEntries) {
+        const rowVal = String(row?.[entry.key] ?? '').trim();
+        if (!entry.values.includes(rowVal)) return false;
       }
       // search
       if (searchQ) {
-        const blob = getDashboardSearchableText(row);
-        if (!blob.includes(searchQ)) return false;
+        if (!getDashboardSearchableText(row).includes(searchQ)) return false;
       }
       return true;
     });
 
     renderDashboardTable();
-    renderActiveFilterTags(activeFilters, searchQ);
+    renderActiveFilterTags(activeEntries, searchQ);
     updateDashboardStats();
   }
 
-  function renderActiveFilterTags(activeFilters, searchQ) {
+  function renderActiveFilterTags(activeEntries, searchQ) {
     const container = byId('activeFiltersTags');
     if (!container) return;
 
@@ -468,11 +504,9 @@
       });
     }
 
-    for (const col of filterColumns) {
-      const v = activeFilters[col.key];
-      if (v) {
-        tags.push({ type: 'filter', key: col.id, label: col.label, value: v });
-      }
+    for (const entry of activeEntries) {
+      const display = entry.values.length <= 2 ? entry.values.join(', ') : `${entry.values.length} selected`;
+      tags.push({ type: 'filter', key: entry.key, label: entry.label, value: display });
     }
 
     if (tags.length === 0) {
@@ -498,21 +532,77 @@
 
   function clearAllFilters() {
     byId('dashboardSearchInput').value = '';
-    filterColumns.forEach((col) => {
-      const el = byId(col.id);
-      if (el) el.value = '';
-    });
+    document.querySelectorAll('#filterAccordions input[type="checkbox"]').forEach(cb => { cb.checked = false; });
     applyFiltersAndSearch();
   }
 
+  /** Render accordion filter items into #filterAccordions */
+  function renderFilterAccordions() {
+    const container = byId('filterAccordions');
+    if (!container) return;
+
+    container.innerHTML = filterColumns.map((col) => `
+      <div class="filter-accordion" id="accordion_${escapeHtml(col.key)}">
+        <button type="button" class="filter-accordion-toggle w-full flex items-center justify-between px-4 py-3 text-left hover:bg-slate-50 transition-colors" data-accordion-key="${escapeHtml(col.key)}">
+          <span class="text-sm font-semibold text-slate-800 uppercase tracking-wide">${escapeHtml(col.label)}</span>
+          <svg class="w-4 h-4 text-slate-400 transition-transform accordion-chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+          </svg>
+        </button>
+        <div class="filter-accordion-body hidden px-4 pb-3">
+          <div class="filter-checkbox-list max-h-48 overflow-y-auto space-y-1">
+            <p class="text-xs text-slate-400 py-2">Upload data untuk melihat opsi filter</p>
+          </div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  /** Toggle accordion open/close */
+  function toggleAccordion(key) {
+    const accordion = byId(`accordion_${key}`);
+    if (!accordion) return;
+    const body = accordion.querySelector('.filter-accordion-body');
+    const chevron = accordion.querySelector('.accordion-chevron');
+    body.classList.toggle('hidden');
+    chevron.style.transform = body.classList.contains('hidden') ? '' : 'rotate(180deg)';
+  }
+
   function renderDashboardTable() {
+    const thead = byId('dashboardTableHead');
     const tbody = byId('dataTableBody');
     if (!tbody) return;
 
+    const cols = getDashboardColumns();
+
+    // ── Dynamic <thead> ──
+    if (thead) {
+      if (cols.length > 0) {
+        thead.innerHTML = `<tr>${cols.map((c) =>
+          `<th class="px-4 py-3 text-left font-semibold text-slate-700 whitespace-nowrap">${escapeHtml(snakeToTitleCase(c))}</th>`
+        ).join('')}</tr>`;
+      } else {
+        thead.innerHTML = '<tr></tr>';
+      }
+    }
+
+    // ── No data uploaded yet ──
+    if (state.dashboard.allData.length === 0) {
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="99" class="px-4 py-8 text-center text-slate-500">
+            Belum ada data. Silakan upload file Excel di tab Account Data.
+          </td>
+        </tr>
+      `;
+      return;
+    }
+
+    // ── Search/filter returned no results ──
     if (state.dashboard.filteredData.length === 0) {
       tbody.innerHTML = `
         <tr>
-          <td colspan="11" class="px-4 py-8 text-center text-slate-500">
+          <td colspan="99" class="px-4 py-8 text-center text-slate-500">
             Tidak ada data yang cocok. Coba ubah filter/pencarian.
           </td>
         </tr>
@@ -520,35 +610,32 @@
       return;
     }
 
+    // ── Dynamic <tbody> ──
     tbody.innerHTML = state.dashboard.filteredData
       .map((row) => {
-        const get = (k, fallback = '') => escapeHtml(String(row?.[k] ?? fallback ?? '').trim());
-
-        return `
-          <tr class="hover:bg-slate-50">
-            <td class="px-4 py-3 whitespace-nowrap">${get('hsh')}</td>
-            <td class="px-4 py-3 whitespace-nowrap">${get('nama', get('name', get('nama_lengkap')))}</td>
-            <td class="px-4 py-3 whitespace-nowrap">${get('fungsi')}</td>
-            <td class="px-4 py-3 whitespace-nowrap">${get('departemen')}</td>
-            <td class="px-4 py-3 whitespace-nowrap">${get('position')}</td>
-            <td class="px-4 py-3 whitespace-nowrap">${get('prl_organisasi', get('prl_org'))}</td>
-            <td class="px-4 py-3 whitespace-nowrap">${get('company_home')}</td>
-            <td class="px-4 py-3 whitespace-nowrap">${get('institusi')}</td>
-            <td class="px-4 py-3 whitespace-nowrap">${get('jurusan')}</td>
-            <td class="px-4 py-3 whitespace-nowrap">${get('usia')}</td>
-            <td class="px-4 py-3 whitespace-nowrap">${get('masa_kerja')}</td>
-          </tr>
-        `;
+        const cells = cols.map((c) => {
+          const formatted = formatCellValue(row?.[c], c);
+          return `<td class="px-4 py-3 whitespace-nowrap">${escapeHtml(formatted)}</td>`;
+        }).join('');
+        return `<tr class="hover:bg-slate-50">${cells}</tr>`;
       })
       .join('');
   }
 
-  function updateFilterDropdowns() {
+  /** Populate checkbox options inside each filter accordion from data */
+  function updateFilterCheckboxes() {
     for (const col of filterColumns) {
-      const selectEl = byId(col.id);
-      if (!selectEl) continue;
+      const accordion = byId(`accordion_${col.key}`);
+      if (!accordion) continue;
 
-      const current = selectEl.value;
+      const listEl = accordion.querySelector('.filter-checkbox-list');
+      if (!listEl) continue;
+
+      // Get previously checked values
+      const prevChecked = new Set(
+        Array.from(accordion.querySelectorAll('input[type="checkbox"]:checked')).map(cb => cb.value)
+      );
+
       const values = Array.from(
         new Set(
           state.dashboard.allData
@@ -557,33 +644,57 @@
         )
       ).sort((a, b) => a.localeCompare(b, 'id-ID'));
 
-      // Keep first option (default)
-      const firstOption = selectEl.querySelector('option[value=""]');
-      selectEl.innerHTML = '';
-      if (firstOption) selectEl.appendChild(firstOption);
-
-      for (const v of values) {
-        const opt = document.createElement('option');
-        opt.value = v;
-        opt.textContent = v;
-        selectEl.appendChild(opt);
+      if (values.length === 0) {
+        listEl.innerHTML = '<p class="text-xs text-slate-400 py-2">Tidak ada data untuk filter ini</p>';
+        continue;
       }
 
-      selectEl.value = current; // restore selection
+      listEl.innerHTML = values.map((v) => {
+        const checked = prevChecked.has(v) ? 'checked' : '';
+        return `
+          <label class="flex items-center gap-2 px-1 py-1.5 rounded hover:bg-slate-50 cursor-pointer text-sm text-slate-700">
+            <input type="checkbox" value="${escapeHtml(v)}" ${checked} class="rounded border-slate-300 text-indigo-500 focus:ring-indigo-200" />
+            ${escapeHtml(v)}
+          </label>
+        `;
+      }).join('');
     }
   }
 
   /* =========================
-   * History Data
+   * History Data (dynamic columns)
    * ========================= */
+
+  /** Convert snake_case key to Title Case label for display */
+  function snakeToTitleCase(str) {
+    return String(str ?? '')
+      .split('_')
+      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+      .join(' ');
+  }
+
+  /** Collect all unique keys from history data, preserving insertion order */
+  function getHistoryColumns() {
+    const seen = new Set();
+    const cols = [];
+    for (const row of state.history.allData) {
+      for (const key of Object.keys(row)) {
+        if (!seen.has(key)) {
+          seen.add(key);
+          cols.push(key);
+        }
+      }
+    }
+    return cols;
+  }
+
   function updateHistoryStats() {
     byId('totalHistoryCount').textContent = String(state.history.allData.length);
     byId('displayedHistoryCount').textContent = String(state.history.filteredData.length);
   }
 
   function getHistorySearchableText(row) {
-    const fields = [row.nama, row.name, row.perusahaan, row.posisi, row.posisi_kerja, row.status];
-    return fields.map((v) => String(v ?? '')).join(' ').toLowerCase();
+    return Object.values(row).map((v) => String(v ?? '')).join(' ').toLowerCase();
   }
 
   function applyHistorySearch() {
@@ -597,14 +708,102 @@
     updateHistoryStats();
   }
 
+  /**
+   * Convert an Excel serial date number to DD/MM/YYYY string.
+   * Excel serials count days since 1900-01-01 (with the Lotus 1-2-3 leap-year bug).
+   */
+  function excelSerialToDate(serial) {
+    // 25569 = days between 1900-01-01 and 1970-01-01 (Unix epoch), adjusted for Excel bug
+    const utcDays = serial - 25569;
+    const date = new Date(utcDays * 86400 * 1000);
+    const dd = String(date.getUTCDate()).padStart(2, '0');
+    const mm = String(date.getUTCMonth() + 1).padStart(2, '0');
+    const yyyy = date.getUTCFullYear();
+    return `${dd}/${mm}/${yyyy}`;
+  }
+
+  /** Check if a column name looks like a date field */
+  function isDateColumn(columnKey) {
+    const k = (columnKey || '').toLowerCase();
+    return k.includes('date') || k.includes('tanggal') || k.startsWith('tmt') || k.startsWith('tgl');
+  }
+
+  /**
+   * Format a cell value for display.
+   * - date columns (start_date, end_date, tanggal_*) → DD/MM/YYYY
+   * - lama_jabatan_bulan → round to integer (month count)
+   * - any other value with excessive decimals → round to 1 decimal (0,0)
+   */
+  function formatCellValue(value, columnKey) {
+    const str = String(value ?? '').trim();
+    if (str === '') return '';
+
+    // Check if the value looks like a number (allow . and , as decimal separators)
+    const normalised = str.replace(',', '.');
+    const num = Number(normalised);
+
+    if (isNaN(num) || normalised === '') return str;
+
+    // ── Date columns: convert Excel serial number → DD/MM/YYYY ──
+    if (isDateColumn(columnKey) && num > 1000 && num < 200000) {
+      return excelSerialToDate(num);
+    }
+
+    // ── lama_jabatan_bulan → round to integer ──
+    if (columnKey === 'lama_jabatan_bulan') {
+      return String(Math.round(num));
+    }
+
+    // Only format if there are excessive decimal digits (more than 1)
+    const dotIdx = normalised.indexOf('.');
+    if (dotIdx === -1) return str; // integer already, keep as-is
+    const decimals = normalised.length - dotIdx - 1;
+    if (decimals <= 1) return str; // already 0.0 or less, keep as-is
+
+    // Columns with exactly .0 decimals (like 5.00) → show as integer
+    if (Math.abs(num - Math.round(num)) < 0.001) {
+      return String(Math.round(num));
+    }
+
+    // All other long-decimal columns → round to 1 decimal place
+    return num.toFixed(1).replace('.', ',');
+  }
+
   function renderHistoryTable() {
+    const thead = byId('historyTableHead');
     const tbody = byId('historyTableBody');
     if (!tbody) return;
 
+    const cols = getHistoryColumns();
+
+    // ── Render dynamic <thead> ──
+    if (thead) {
+      if (cols.length > 0) {
+        thead.innerHTML = `<tr>${cols.map((c) =>
+          `<th class="px-4 py-3 text-left font-semibold text-slate-700 whitespace-nowrap">${escapeHtml(snakeToTitleCase(c))}</th>`
+        ).join('')}</tr>`;
+      } else {
+        thead.innerHTML = '<tr></tr>';
+      }
+    }
+
+    // ── No data uploaded yet ──
+    if (state.history.allData.length === 0) {
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="99" class="px-4 py-8 text-center text-slate-500">
+            Belum ada data. Silakan upload file Excel di tab Account Data.
+          </td>
+        </tr>
+      `;
+      return;
+    }
+
+    // ── Search returned no results ──
     if (state.history.filteredData.length === 0) {
       tbody.innerHTML = `
         <tr>
-          <td colspan="6" class="px-4 py-8 text-center text-slate-500">
+          <td colspan="99" class="px-4 py-8 text-center text-slate-500">
             Tidak ada data yang cocok. Coba ubah pencarian.
           </td>
         </tr>
@@ -612,20 +811,14 @@
       return;
     }
 
+    // ── Render dynamic <tbody> ──
     tbody.innerHTML = state.history.filteredData
       .map((row) => {
-        const get = (k, fallback = '') => escapeHtml(String(row?.[k] ?? fallback ?? '').trim());
-
-        return `
-          <tr class="hover:bg-slate-50">
-            <td class="px-4 py-3 whitespace-nowrap">${get('nama', get('name'))}</td>
-            <td class="px-4 py-3 whitespace-nowrap">${get('perusahaan')}</td>
-            <td class="px-4 py-3 whitespace-nowrap">${get('posisi', get('posisi_kerja'))}</td>
-            <td class="px-4 py-3 whitespace-nowrap">${get('tanggal_mulai')}</td>
-            <td class="px-4 py-3 whitespace-nowrap">${get('tanggal_akhir')}</td>
-            <td class="px-4 py-3 whitespace-nowrap">${get('status')}</td>
-          </tr>
-        `;
+        const cells = cols.map((c) => {
+          const formatted = formatCellValue(row?.[c], c);
+          return `<td class="px-4 py-3 whitespace-nowrap">${escapeHtml(formatted)}</td>`;
+        }).join('');
+        return `<tr class="hover:bg-slate-50">${cells}</tr>`;
       })
       .join('');
   }
@@ -633,11 +826,88 @@
   /* =========================
    * Uploads (Excel)
    * ========================= */
+  /**
+   * Native CSV parser — handles quoted fields, commas inside quotes,
+   * and normalises headers to snake_case via toSnakeCaseHeader().
+   */
+  function parseCSVNative(text) {
+    if (!text || !text.trim()) return [];
+
+    const lines = [];
+    let current = '';
+    let inQuotes = false;
+
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (ch === '"') {
+        if (inQuotes && text[i + 1] === '"') {
+          current += '"';
+          i++; // skip escaped quote
+        } else {
+          inQuotes = !inQuotes;
+        }
+      } else if ((ch === '\n' || (ch === '\r' && text[i + 1] === '\n')) && !inQuotes) {
+        lines.push(current);
+        current = '';
+        if (ch === '\r') i++; // skip \r in \r\n
+      } else {
+        current += ch;
+      }
+    }
+    if (current.trim()) lines.push(current);
+    if (lines.length < 2) return []; // need header + at least 1 data row
+
+    const splitRow = (line) => {
+      const cells = [];
+      let cell = '';
+      let q = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (q && line[i + 1] === '"') { cell += '"'; i++; }
+          else q = !q;
+        } else if (ch === ',' && !q) {
+          cells.push(cell.trim());
+          cell = '';
+        } else {
+          cell += ch;
+        }
+      }
+      cells.push(cell.trim());
+      return cells;
+    };
+
+    const headers = splitRow(lines[0]).map(toSnakeCaseHeader);
+    const rows = [];
+
+    for (let i = 1; i < lines.length; i++) {
+      const values = splitRow(lines[i]);
+      if (values.every((v) => v === '')) continue; // skip blank rows
+      const obj = {};
+      headers.forEach((h, idx) => {
+        obj[h] = (values[idx] ?? '').trim();
+      });
+      rows.push(obj);
+    }
+    return rows;
+  }
+
   async function parseExcelToJson(file) {
     if (!file) return [];
 
+    const ext = (file.name || '').split('.').pop().toLowerCase();
+
+    // ── CSV: use native parser (no dependency) ──
+    if (ext === 'csv') {
+      const text = await file.text();
+      return parseCSVNative(text);
+    }
+
+    // ── XLSX / XLS: requires SheetJS library ──
     if (!window.XLSX) {
-      throw new Error('Library XLSX belum tersedia.');
+      throw new Error(
+        'Library XLSX belum tersedia. Pastikan koneksi internet aktif lalu refresh halaman (Ctrl+Shift+R).'
+      );
     }
 
     const buffer = await file.arrayBuffer();
@@ -724,7 +994,7 @@
       // Fallback: if not using SDK, update state directly
       if (!usedSdk) {
         state.dashboard.allData = state.dashboard.allData.concat(rows);
-        updateFilterDropdowns();
+        updateFilterCheckboxes();
         applyFiltersAndSearch();
       }
 
@@ -869,7 +1139,9 @@
     byId('cvFormPDF').value = '';
     byId('cvFormFoto').value = '';
     byId('cvFormPDFStatus').textContent = 'Klik untuk upload PDF';
+    byId('cvFormPDFStatus').classList.remove('text-green-600');
     byId('cvFormFotoStatus').textContent = 'Klik untuk upload foto';
+    byId('cvFormFotoStatus').classList.remove('text-green-600');
     byId('cvFormPreview').classList.add('hidden');
     byId('cvFormPDFPreview').classList.add('hidden');
     byId('cvFormFotoPreview').classList.add('hidden');
@@ -942,20 +1214,50 @@
     const file = event.target.files?.[0];
     if (!file) return;
 
+    // Validate PDF type
+    if (!file.name.toLowerCase().endsWith('.pdf')) {
+      showCvFormError('File CV harus berformat PDF.');
+      event.target.value = '';
+      return;
+    }
+
     state.cv.form.cvFile = file;
-    byId('cvFormPDFStatus').textContent = file.name;
+    const sizeKB = (file.size / 1024).toFixed(0);
+    byId('cvFormPDFStatus').textContent = `✓ ${file.name} (${sizeKB} KB)`;
+    byId('cvFormPDFStatus').classList.add('text-green-600');
     byId('cvFormPreview').classList.remove('hidden');
     byId('cvFormPDFPreview').classList.remove('hidden');
+    hideCvFormError();
   }
 
   function handleFormPhotoUpload(event) {
     const file = event.target.files?.[0];
     if (!file) return;
 
+    // Validate file type (JPEG/JPG only)
+    const ext = file.name.split('.').pop().toLowerCase();
+    if (!['jpg', 'jpeg'].includes(ext)) {
+      showCvFormError('File foto harus berformat JPEG/JPG.');
+      event.target.value = '';
+      return;
+    }
+
+    // Validate file size (max 500KB)
+    const maxSize = 500 * 1024; // 500KB
+    if (file.size > maxSize) {
+      const sizeKB = (file.size / 1024).toFixed(0);
+      showCvFormError(`Ukuran foto maksimal 500 KB. File Anda: ${sizeKB} KB.`);
+      event.target.value = '';
+      return;
+    }
+
     state.cv.form.fotoFile = file;
-    byId('cvFormFotoStatus').textContent = file.name;
+    const sizeKB = (file.size / 1024).toFixed(0);
+    byId('cvFormFotoStatus').textContent = `✓ ${file.name} (${sizeKB} KB)`;
+    byId('cvFormFotoStatus').classList.add('text-green-600');
     byId('cvFormPreview').classList.remove('hidden');
     byId('cvFormFotoPreview').classList.remove('hidden');
+    hideCvFormError();
   }
 
   function buildCvUrlFromFile(file, oldUrl) {
@@ -1151,7 +1453,19 @@
 
     // Dashboard search/filters
     byId('dashboardSearchInput').addEventListener('input', applyFiltersAndSearch);
-    filterColumns.forEach((col) => byId(col.id).addEventListener('change', applyFiltersAndSearch));
+    byId('toggleFiltersBtn').addEventListener('click', () => {
+      const panel = byId('filterPanel');
+      const icon = byId('toggleFiltersIcon');
+      panel.classList.toggle('hidden');
+      icon.style.transform = panel.classList.contains('hidden') ? '' : 'rotate(180deg)';
+    });
+    byId('filterAccordions').addEventListener('click', (e) => {
+      const toggle = e.target.closest('.filter-accordion-toggle');
+      if (toggle) toggleAccordion(toggle.dataset.accordionKey);
+    });
+    byId('filterAccordions').addEventListener('change', (e) => {
+      if (e.target.type === 'checkbox') applyFiltersAndSearch();
+    });
     byId('clearAllFiltersBtn').addEventListener('click', clearAllFilters);
 
     byId('activeFiltersTags').addEventListener('click', (e) => {
@@ -1162,10 +1476,13 @@
       const key = tagBtn.dataset.clearKey;
 
       if (type === 'search') {
-        byId(key).value = '';
+        byId('dashboardSearchInput').value = '';
       } else if (type === 'filter') {
-        const el = byId(key);
-        if (el) el.value = '';
+        // Uncheck all checkboxes for this filter key
+        const accordion = byId(`accordion_${key}`);
+        if (accordion) {
+          accordion.querySelectorAll('input[type="checkbox"]').forEach(cb => { cb.checked = false; });
+        }
       }
       applyFiltersAndSearch();
     });
@@ -1233,6 +1550,7 @@
    * Init
    * ========================= */
   async function init() {
+    renderFilterAccordions();
     ensureCvSeed();
     bindEvents();
     checkRememberedUsername();
