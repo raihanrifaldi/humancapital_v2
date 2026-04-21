@@ -383,7 +383,7 @@
                 data-id="${p.id}"
                 ${canOpenCv ? '' : 'disabled'}
               >
-                Lihat CV
+                Lihat DRHS
               </button>
               <button type="button"
                 class="flex-1 px-3 py-2 rounded-lg text-sm font-medium ${canOpenFoto ? 'bg-slate-800 hover:bg-slate-900 text-white' : 'bg-slate-100 text-slate-400 cursor-not-allowed'} transition-colors"
@@ -991,6 +991,19 @@
 
       const { saved, usedSdk } = await tryPersistToDataSdk(rows);
 
+      // Save to IndexedDB (new)
+      const fileMeta = {
+        id: Date.now(),
+        name: file.name,
+        status: 'Uploaded',
+        uploadDate: formatDateTime(new Date()),
+        rowCount: rows.length
+      };
+
+      if (window.DB) {
+        await window.DB.saveDashboardData(fileMeta, rows);
+      }
+
       // Fallback: if not using SDK, update state directly
       if (!usedSdk) {
         state.dashboard.allData = state.dashboard.allData.concat(rows);
@@ -998,10 +1011,11 @@
         applyFiltersAndSearch();
       }
 
-      addUploadedFile('dashboard', file.name, saved);
+      state.dashboard.uploadedFiles.push(fileMeta);
+      renderUploadedFiles();
       setEmptyState(emptyState, originalContent);
       event.target.value = '';
-      showSuccessNotification('Dashboard data berhasil diupload.');
+      showSuccessNotification('Dashboard data berhasil diupload dan disimpan ke Database.');
     } catch (error) {
       console.error('Error parsing file:', error);
       setEmptyState(emptyState, `<div class="text-center py-8"><p class="text-red-500 text-sm">❌ Terjadi kesalahan: ${escapeHtml(error.message)}</p></div>`);
@@ -1030,16 +1044,30 @@
 
       const { saved, usedSdk } = await tryPersistToDataSdk(rows);
 
+      // Save to IndexedDB (new)
+      const fileMeta = {
+        id: Date.now(),
+        name: file.name,
+        status: 'Uploaded',
+        uploadDate: formatDateTime(new Date()),
+        rowCount: rows.length
+      };
+
+      if (window.DB) {
+        await window.DB.saveHistoryData(fileMeta, rows);
+      }
+
       // Fallback: if not using SDK, update state directly
       if (!usedSdk) {
         state.history.allData = state.history.allData.concat(rows);
         applyHistorySearch();
       }
 
-      addUploadedFile('history', file.name, saved);
+      state.history.uploadedFiles.push(fileMeta);
+      renderUploadedHistoryFiles();
       setEmptyState(emptyState, originalContent);
       event.target.value = '';
-      showSuccessNotification('History pekerjaan berhasil diupload.');
+      showSuccessNotification('History pekerjaan berhasil diupload dan disimpan ke Database.');
     } catch (error) {
       console.error('Error parsing file:', error);
       setEmptyState(emptyState, `<div class="text-center py-8"><p class="text-red-500 text-sm">❌ Terjadi kesalahan: ${escapeHtml(error.message)}</p></div>`);
@@ -1108,13 +1136,36 @@
       .join('');
   }
 
-  function removeUploadedFile(type, id) {
+  async function removeUploadedFile(type, id) {
     if (type === 'dashboard') {
       state.dashboard.uploadedFiles = state.dashboard.uploadedFiles.filter((f) => String(f.id) !== String(id));
+      // Remove from DB
+      if (window.DB) await window.DB.deleteDashboardFile(Number(id));
+
+      // Also remove the actual data rows associated with this file from memory
+      // Note: In a real app we might want to reload from DB or filter out rows by fileId
+      // For simplicity here, we'll reload from DB to ensure state consistency
+      if (window.DB) {
+        const dbData = await window.DB.loadAll();
+        state.dashboard.allData = dbData.dashboard.data || [];
+        applyFiltersAndSearch();
+      }
+
       renderUploadedFiles();
       return;
     }
+
+    // History
     state.history.uploadedFiles = state.history.uploadedFiles.filter((f) => String(f.id) !== String(id));
+    // Remove from DB
+    if (window.DB) await window.DB.deleteHistoryFile(Number(id));
+
+    if (window.DB) {
+      const dbData = await window.DB.loadAll();
+      state.history.allData = dbData.history.data || [];
+      applyHistorySearch();
+    }
+
     renderUploadedHistoryFiles();
   }
 
@@ -1266,7 +1317,7 @@
     return URL.createObjectURL(file);
   }
 
-  function saveCVProfile() {
+  async function saveCVProfile() {
     const nama = byId('cvFormNama').value.trim();
     const jabatan = byId('cvFormJabatan').value.trim();
 
@@ -1300,7 +1351,10 @@
       if (!existing.avatar) existing.avatar = avatar;
       if (!existing.color) existing.color = color;
 
-      showSuccessNotification('Profil berhasil diperbarui.');
+      // Save to DB
+      if (window.DB) await window.DB.saveCvProfile(existing);
+
+      showSuccessNotification('Profil berhasil diperbarui dan disimpan ke Database.');
     } else {
       const id = Date.now();
       const profile = {
@@ -1317,7 +1371,11 @@
       };
 
       state.cv.profiles.unshift(profile);
-      showSuccessNotification('Profil berhasil ditambahkan.');
+
+      // Save to DB
+      if (window.DB) await window.DB.saveCvProfile(profile);
+
+      showSuccessNotification('Profil berhasil ditambahkan dan disimpan ke Database.');
     }
 
     closeCVForm();
@@ -1325,15 +1383,18 @@
     renderProfileCards();
   }
 
-  function deleteCvProfile(id) {
+  async function deleteCvProfile(id) {
     const profile = getCvProfileById(id);
     if (profile?.cvUrl) URL.revokeObjectURL(profile.cvUrl);
     if (profile?.fotoUrl) URL.revokeObjectURL(profile.fotoUrl);
 
     state.cv.profiles = state.cv.profiles.filter((p) => String(p.id) !== String(id));
+
+    if (window.DB) await window.DB.deleteCvProfile(Number(id));
+
     renderCVTable();
     renderProfileCards();
-    showSuccessNotification('Profil dihapus.');
+    showSuccessNotification('Profil dihapus dari Database.');
   }
 
   function renderCVTable() {
@@ -1538,6 +1599,38 @@
       showSuccessNotification('Dibatalkan (demo).');
     });
 
+    // Backup Database
+    const backupBtn = byId('backupDatabaseBtn');
+    if (backupBtn) {
+      backupBtn.addEventListener('click', async () => {
+        if (!window.DB) return;
+        try {
+          backupBtn.disabled = true;
+          backupBtn.textContent = 'Memproses...';
+
+          const jsonStr = await window.DB.exportToJson();
+          const blob = new Blob([jsonStr], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'database.json';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+
+          showSuccessNotification('Database berhasil didownload. Simpan di assets/data/database.json untuk backup permanen.');
+        } catch (e) {
+          console.error('Export failed:', e);
+          alert('Gagal mengeksport database: ' + e.message);
+        } finally {
+          backupBtn.disabled = false;
+          backupBtn.textContent = 'Backup Database';
+        }
+      });
+    }
+
     // ESC to close modal
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && !byId('cvFormModal').classList.contains('hidden')) {
@@ -1551,10 +1644,49 @@
    * ========================= */
   async function init() {
     renderFilterAccordions();
-    ensureCvSeed();
     bindEvents();
     checkRememberedUsername();
     updateUserDisplay(state.config.user_name);
+
+    // Load from DB
+    if (window.DB) {
+      try {
+        console.log('Loading data from DB...');
+        // Try to seed from JSON if DB is empty
+        await window.DB.loadFromJson('./assets/data/database.json');
+
+        const dbData = await window.DB.loadAll();
+
+        // 1. Dashboard
+        if (dbData.dashboard.files && dbData.dashboard.files.length > 0) {
+          state.dashboard.uploadedFiles = dbData.dashboard.files;
+          state.dashboard.allData = dbData.dashboard.data || [];
+        }
+
+        // 2. History
+        if (dbData.history.files && dbData.history.files.length > 0) {
+          state.history.uploadedFiles = dbData.history.files;
+          state.history.allData = dbData.history.data || [];
+        }
+
+        // 3. CV
+        if (dbData.cvProfiles && dbData.cvProfiles.length > 0) {
+          state.cv.profiles = dbData.cvProfiles.map(p => {
+            // Rebuild blob URLs from stored blobs
+            return {
+              ...p,
+              cvUrl: p.cvFile ? URL.createObjectURL(p.cvFile) : null,
+              fotoUrl: p.fotoFile ? URL.createObjectURL(p.fotoFile) : null
+            };
+          });
+        }
+      } catch (e) {
+        console.error('Failed to load DB data', e);
+        ensureCvSeed();
+      }
+    } else {
+      ensureCvSeed();
+    }
 
     // Initial render
     renderProfileCards();
